@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val darkThemeOverride by themeViewModel.darkThemeOverride.collectAsState()
-            val effectiveDark = darkThemeOverride ?: isSystemInDarkTheme()
+            val effectiveDark = darkThemeOverride ?: true
 
             // Фон ОКНА (не Compose-фон) должен совпадать с реальной темой приложения, а не
             // только с системной (values-night/) — иначе при ручном переключении темы, когда

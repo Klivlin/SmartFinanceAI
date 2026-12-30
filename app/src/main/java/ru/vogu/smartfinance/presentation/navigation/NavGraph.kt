@@ -121,15 +121,6 @@ fun SmartFinanceNavGraph(
                     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         bottomNavTabs.forEachIndexed { index, tab ->
-                            if (index == 2) {
-                                Box(Modifier.size(52.dp).clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary)
-                                    .clickable { navController.navigate(Screen.Chat.route) { launchSingleTop = true } },
-                                    contentAlignment = Alignment.Center) {
-                                    Icon(AppIcons.Plus, "Добавить операцию", Modifier.size(28.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimary)
-                                }
-                            }
                             val selected = pagerState.currentPage == index
                             val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             Column(Modifier.weight(1f).clickable {
@@ -230,6 +221,8 @@ private fun MainTabsPager(
     onReturnToChat: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val wallets: ru.vogu.smartfinance.presentation.accounts.AccountsViewModel =
+        androidx.hilt.navigation.compose.hiltViewModel()
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize()
@@ -237,10 +230,14 @@ private fun MainTabsPager(
         when (page) {
             0 -> ru.vogu.smartfinance.presentation.chat.Overview(
                 settings = onSettings, history = onNavigateToHistory, enter = onEntry,
+                transfer = { id ->
+                    wallets.onIntent(ru.vogu.smartfinance.presentation.accounts.AccountsIntent.TransferRequested(id))
+                    scope.launch { pagerState.scrollToPage(2) }
+                },
                 accounts = { scope.launch { pagerState.animateScrollToPage(2) } }
             )
             1 -> AnalyticsScreen(onNavigateBack = onReturnToChat)
-            2 -> AccountsScreen(onNavigateBack = onReturnToChat, onOpenAccount = onOpenAccount)
+            2 -> AccountsScreen(viewModel = wallets, onNavigateBack = onReturnToChat, onOpenAccount = onOpenAccount)
             3 -> BudgetScreen(onNavigateBack = onReturnToChat, onOpenCategory = onOpenCategory)
         }
     }

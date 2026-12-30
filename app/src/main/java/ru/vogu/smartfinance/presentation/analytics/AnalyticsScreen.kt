@@ -389,7 +389,7 @@ private fun TipsList(tips: List<String>) {
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     PremiumCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(vertical = 16.dp)) {
-            Text(text = title, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, style = MaterialTheme.typography.titleLarge)
+            Text(text = title, style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(12.dp))
             content()
         }

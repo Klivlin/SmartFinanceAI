@@ -7,6 +7,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +31,7 @@ import java.util.Locale
 @Composable
 fun Overview(
     settings: () -> Unit, history: () -> Unit, enter: () -> Unit,
-    accounts: () -> Unit, chat: ChatViewModel = hiltViewModel(),
+    accounts: () -> Unit, transfer: (Long) -> Unit, chat: ChatViewModel = hiltViewModel(),
     ledger: HistoryViewModel = hiltViewModel()
 ) {
     val state by chat.state.collectAsState()
@@ -54,25 +58,51 @@ fun Overview(
             onSkip = { chat.onIntent(ChatIntent.InitialBalanceSkipped) }
         )
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 22.dp).padding(bottom = 26.dp)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("SmartFinance", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                fontSize = 23.sp, letterSpacing = (-1).sp, modifier = Modifier.weight(1f))
+    val dark = colors.background.luminance() < 0.5f
+    var needsAccount by remember { mutableStateOf(false) }
+    if (needsAccount) AlertDialog(
+        onDismissRequest = { needsAccount = false },
+        title = { Text("Перевод между счетами") },
+        text = { Text("Для перевода нужны два открытых счёта. Добавьте счёт получателя в разделе «Счета».") },
+        confirmButton = { TextButton(onClick = { needsAccount = false; accounts() }) { Text("К счетам") } },
+        dismissButton = { TextButton(onClick = { needsAccount = false }) { Text("Отмена") } }
+    )
+    Column(Modifier.fillMaxSize().drawBehind {
+        drawRect(Brush.radialGradient(
+            if (dark) listOf(Color(0xFF136698), Color(0xFF0D3451), colors.background)
+            else listOf(Color(0xFFA8DEFF), Color(0xFFD8EFFF), colors.background),
+            center = Offset(size.width * .86f, -size.height * .08f), radius = size.height * .72f))
+    }.statusBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("SmartFinance", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp,
+                letterSpacing = (-.6).sp, modifier = Modifier.weight(1f))
             IconButton(onClick = settings) { Icon(AppIcons.Settings, "Настройки") }
         }
-        HorizontalDivider(color = colors.onBackground, thickness = 1.5.dp)
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(today.format(DateTimeFormatter.ofPattern("EEEE", ru)).replaceFirstChar { it.uppercase() }, fontSize = 13.sp)
-            Text(today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", ru)), fontSize = 13.sp)
-        }
-        Column(Modifier.fillMaxWidth().clickable(onClick = accounts).padding(vertical = 24.dp)) {
+        Column(Modifier.fillMaxWidth().clickable(onClick = accounts).padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(account?.name ?: "Счета", color = colors.onSurfaceVariant, fontSize = 15.sp)
-                Icon(AppIcons.Forward, null, Modifier.padding(start = 4.dp).size(15.dp), tint = colors.onSurfaceVariant)
+                Text(if (account?.name == "Основной") "Основной счёт" else account?.name ?: "Счета",
+                    color = colors.onBackground.copy(alpha = .8f), fontSize = 14.sp)
+                Icon(AppIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(18.dp))
             }
-            Text(amount, fontSize = when { amount.length > 15 -> 27.sp; amount.length > 10 -> 38.sp; else -> 52.sp },
-                lineHeight = 56.sp, letterSpacing = (-1.6).sp, fontWeight = FontWeight.Medium)
+            Text(amount, fontSize = when { amount.length > 15 -> 26.sp; amount.length > 11 -> 35.sp; else -> 45.sp },
+                lineHeight = 62.sp, letterSpacing = (-1.8).sp, fontWeight = FontWeight.SemiBold)
+        }
+        Row(Modifier.fillMaxWidth().padding(bottom = 21.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = enter, modifier = Modifier.weight(1f).height(48.dp),
+                contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.onBackground, contentColor = colors.background)) {
+                Icon(AppIcons.Plus, null, Modifier.size(18.dp))
+                Text(" Записать", fontWeight = FontWeight.Bold)
+            }
+            Button(onClick = {
+                if (account == null || state.editingAccounts.count { !it.isArchived } < 2) needsAccount = true
+                else transfer(account.id)
+            }, modifier = Modifier.weight(1f).height(48.dp), contentPadding = PaddingValues(0.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = colors.onBackground.copy(alpha = .12f),
+                    contentColor = colors.onBackground)) {
+                Text("Перевести", fontWeight = FontWeight.Bold)
+            }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(selected?.format(DateTimeFormatter.ofPattern("d MMMM", ru)) ?: "Расходы за 7 дней",
@@ -80,36 +110,42 @@ fun Overview(
             Text((selected?.let { expenses[it] ?: BigDecimal.ZERO } ?: values.sumOf { it })
                 .formatAsCurrency(currency), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            days.forEachIndexed { index, day ->
-                val height = if (peak.signum() == 0) 0f else values[index].divide(peak, 4, java.math.RoundingMode.HALF_UP).toFloat()
-                val active = day == selected
-                Column(Modifier.weight(1f).clickable(onClickLabel = values[index].formatAsCurrency(currency)) {
-                    selected = if (active) null else day
-                }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.BottomCenter) {
-                        val rule = colors.outline.copy(alpha = 0.32f)
-                        Canvas(Modifier.fillMaxSize()) {
-                            for (i in 0..3) {
-                                val y = i * size.height / 3f
-                                drawLine(rule, androidx.compose.ui.geometry.Offset(0f,y),
-                                    androidx.compose.ui.geometry.Offset(size.width,y), 1.dp.toPx())
-                            }
-                        }
-                        Box(Modifier.fillMaxWidth(.65f).height((2 + 78 * height).dp)
-                            .background(if (active || selected == null && height > 0) colors.primary else colors.outline))
+        Box(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(76.dp)) {
+                val line = Path()
+                val points = values.mapIndexed { i, v ->
+                    val fraction = if (peak.signum() == 0) 0f else v.divide(peak, 5, java.math.RoundingMode.HALF_UP).toFloat()
+                    Offset((i + .5f) * size.width / 7f, size.height - 6.dp.toPx() - fraction * (size.height - 14.dp.toPx()))
+                }
+                line.moveTo(points.first().x, points.first().y)
+                points.drop(1).forEach { line.lineTo(it.x, it.y) }
+                val area = Path().apply {
+                    addPath(line)
+                    lineTo(points.last().x, size.height)
+                    lineTo(points.first().x, size.height)
+                    close()
+                }
+                drawPath(area, Brush.verticalGradient(listOf(colors.primary.copy(alpha = .42f), Color.Transparent)))
+                drawPath(line, colors.primary, style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.5.dp.toPx(), join = StrokeJoin.Round))
+                val index = selected?.let { days.indexOf(it) } ?: 6
+                if (index in points.indices) drawCircle(colors.primary, 4.dp.toPx(), points[index])
+            }
+            Row(Modifier.fillMaxWidth()) {
+                days.forEachIndexed { index, day ->
+                    Box(Modifier.weight(1f).height(103.dp).clickable(
+                        onClickLabel = values[index].formatAsCurrency(currency)
+                    ) { selected = if (selected == day) null else day }, contentAlignment = Alignment.BottomCenter) {
+                        Text(day.format(DateTimeFormatter.ofPattern("EE", ru)).take(2),
+                            fontSize = 12.sp, color = if (day == (selected ?: today)) colors.primary else colors.onSurfaceVariant)
                     }
-                    Text(day.format(DateTimeFormatter.ofPattern("EE", ru)).take(2),
-                        modifier = Modifier.padding(vertical = 8.dp), fontSize = 13.sp,
-                        color = if (active || day == today) colors.primary else colors.onSurfaceVariant)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Операции", fontFamily = FontFamily.Serif, fontSize = 25.sp, modifier = Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Операции", fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = history) { Text("Вся история") }
         }
-        HorizontalDivider(color = colors.onBackground)
         val recent = book.rows.asSequence().filter { selected == null ||
             it.transaction.timestamp.atZone(zone).toLocalDate() == selected }.take(6).toList()
         if (recent.isEmpty() && !book.isLoading) {
@@ -120,9 +156,9 @@ fun Overview(
         recent.forEach { row ->
             val t = row.transaction
             Row(Modifier.fillMaxWidth().clickable { chat.onIntent(ChatIntent.EditTransactionRequested(t.id)); enter() }
-                .padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(row.category?.iconName?.let { categoryIconFor(it) } ?: AppIcons.Wallet,
-                    null, Modifier.size(24.dp), tint = colors.onSurface)
+                    null, Modifier.size(40.dp).background(colors.onBackground.copy(alpha = .09f), CircleShape).padding(10.dp), tint = colors.onSurface)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(t.title, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(t.timestamp.atZone(zone).format(DateTimeFormatter.ofPattern("d MMM · HH:mm", ru)),
@@ -133,7 +169,6 @@ fun Overview(
                 Text(sign + t.amount.formatAsCurrency(t.originalCurrency), fontWeight = FontWeight.SemiBold,
                     color = if (sign == "+") colors.primary else colors.onSurface)
             }
-            HorizontalDivider(color = colors.outlineVariant)
         }
     }
 }
