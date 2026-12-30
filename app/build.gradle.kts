@@ -34,8 +34,8 @@ android {
         applicationId = "ru.vogu.smartfinance"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -63,6 +63,11 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
+            // Preserve the application ID and signing identity of GitHub release v1.1.0.
+            if (providers.gradleProperty("githubRelease").orNull == "true") {
+                applicationIdSuffix = ".debug"
+                signingConfig = signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
