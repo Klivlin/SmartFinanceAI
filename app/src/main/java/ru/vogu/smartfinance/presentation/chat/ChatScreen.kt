@@ -78,9 +78,13 @@ import java.util.Locale
 fun ChatScreen(
     onNavigateToScanner: () -> Unit,
     onHistory: () -> Unit,
+    onClose: () -> Unit,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    var writing by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(state.inputText.isNotBlank() || state.isSending)
+    }
     val context = LocalContext.current
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -215,9 +219,10 @@ fun ChatScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                navigationIcon = { IconButton(onClick = onClose) { Icon(ru.vogu.smartfinance.core.ui.icons.AppIcons.Back, "Назад") } },
                 title = {
                     Text(
-                        "SmartFinance",
+                        if (writing) "Чат" else "Запись",
                         style = MaterialTheme.typography.headlineMedium
                     )
                 },
@@ -225,6 +230,7 @@ fun ChatScreen(
                     // Аналитика/Счета/Категории/тема переехали в нижнюю навигацию и "Настройки"
                     // (CLAUDE.md §5.2) — здесь остаётся только то, что относится к самому чату.
                     var menuExpanded by remember { mutableStateOf(false) }
+                    if (writing) TextButton(onClick = { writing = false }) { Text("Клавиши") }
                     TextButton(onClick = onHistory) { Text("История") }
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
@@ -256,18 +262,26 @@ fun ChatScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-        Column(
+        if (!writing) {
+            Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                QuickEntry(
+                    currency = state.primaryAccount?.currency ?: "RUB",
+                    account = state.primaryAccount?.name.orEmpty(),
+                    send = {
+                        viewModel.onIntent(ChatIntent.InputTextChanged(it))
+                        writing = true
+                        viewModel.onIntent(ChatIntent.SendMessage)
+                    },
+                    camera = onNavigateToScanner,
+                    voice = { writing = true; viewModel.onIntent(ChatIntent.MicClicked) },
+                    write = { writing = true }
+                )
+            }
+        } else Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            DashboardHeader(
-                summary = state.dashboard,
-                primaryAccount = state.primaryAccount,
-                accounts = state.editingAccounts,
-                isExpanded = state.isHeaderExpanded,
-                onToggleExpand = { viewModel.onIntent(ChatIntent.HeaderExpandToggled) }
-            )
 
             Box(modifier = Modifier.weight(1f)) {
                 if (state.messages.isEmpty()) {
@@ -361,7 +375,7 @@ private fun UserMessageBubble(message: ChatMessage.UserText) {
  * находить экран "Счета" и разбираться с переводом/корректировкой, чтобы отразить реальные деньги.
  */
 @Composable
-private fun InitialBalanceDialog(onConfirm: (String) -> Unit, onSkip: () -> Unit) {
+internal fun InitialBalanceDialog(onConfirm: (String) -> Unit, onSkip: () -> Unit) {
     var amountText by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onSkip,

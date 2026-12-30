@@ -182,15 +182,23 @@ fun AccountsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Баланс по валютам", style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    state.accounts.groupBy { it.currency }.forEach { (currency, accounts) ->
+                val currencies = state.accounts.groupBy { it.currency }.entries.toList()
+                val wallet = androidx.compose.foundation.pager.rememberPagerState(pageCount = { currencies.size })
+                androidx.compose.foundation.pager.HorizontalPager(state = wallet, pageSpacing = 12.dp) { i ->
+                    val (currency, accounts) = currencies[i]
+                    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.onBackground).padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(currency, color = MaterialTheme.colorScheme.background)
+                            Text("${i+1} / ${currencies.size}", color = MaterialTheme.colorScheme.background)
+                        }
                         Text(accounts.sumOf { it.balance }.formatAsCurrency(currency),
-                            style = MaterialTheme.typography.headlineMedium)
+                            style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.background)
+                        Text("Сумма по счетам · ${accounts.size}", color = MaterialTheme.colorScheme.background)
                     }
                 }
             }
+            item { Text("Все счета", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(top = 12.dp)) }
             items(state.accounts, key = { it.id }) { account ->
                 AccountRow(
                     account = account,
@@ -225,7 +233,7 @@ private fun AccountRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ru.vogu.smartfinance.core.ui.components.DuotoneIconBadge(

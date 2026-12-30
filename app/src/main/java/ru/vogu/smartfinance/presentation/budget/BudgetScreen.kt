@@ -131,7 +131,7 @@ fun BudgetScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Категории", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("Бюджет", style = MaterialTheme.typography.headlineMedium) },
                 actions = {
                     IconButton(onClick = { viewModel.onIntent(BudgetIntent.AddCategoryRequested) }) {
                         Icon(AppIcons.Plus, contentDescription = "Добавить")
@@ -169,14 +169,14 @@ fun BudgetScreen(
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(if (state.selectedTab == CategoryTab.EXPENSE) "Потрачено за месяц" else "Получено за месяц",
                             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                         Text(state.items.sumOf { it.spentThisMonth }.formatAsCurrency(state.baseCurrency),
-                            style = MaterialTheme.typography.headlineMedium)
+                            style = MaterialTheme.typography.displaySmall)
                     }
                 }
                 itemsIndexed(state.items, key = { _, item -> item.category.id }) { index, item ->
@@ -209,54 +209,9 @@ fun BudgetScreen(
  */
 @Composable
 private fun CategoryTabSelector(selected: CategoryTab, onSelected: (CategoryTab) -> Unit) {
-    val options = listOf(
-        Triple(CategoryTab.EXPENSE, "Расходы", AppIcons.Wallet),
-        Triple(CategoryTab.INCOME, "Доходы", AppIcons.Coins)
-    )
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally)
-    ) {
-        options.forEach { (tab, label, icon) ->
-            val isSelected = selected == tab
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .clip(MaterialTheme.shapes.medium)
-                    .clickable { onSelected(tab) }
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (isSelected) {
-                                Modifier.border(1.2.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-    }
+    ru.vogu.smartfinance.core.ui.components.LedgerTabs(
+        listOf("Расходы", "Доходы"), if (selected == CategoryTab.EXPENSE) 0 else 1
+    ) { onSelected(if (it == 0) CategoryTab.EXPENSE else CategoryTab.INCOME) }
 }
 
 @Composable
@@ -279,7 +234,7 @@ private fun BudgetCategoryRow(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp)
+                .padding(vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 // Единый плоский DuotoneIconBadge вместо собственного radial-градиента — тот же
@@ -463,7 +418,7 @@ private fun CategoryAppearanceSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
             )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(CATEGORY_COLOR_CHOICES) { hex ->
                     val color = categoryColorFor(hex)
                     Box(
@@ -588,7 +543,7 @@ private fun AddCategorySheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 20.dp, bottom = 8.dp)
             )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(CATEGORY_COLOR_CHOICES) { hex ->
                     val color = categoryColorFor(hex)
                     Box(

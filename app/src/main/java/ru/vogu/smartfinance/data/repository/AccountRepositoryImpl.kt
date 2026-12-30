@@ -32,7 +32,8 @@ class AccountRepositoryImpl @Inject constructor(
 
     override suspend fun findBestMatch(hint: AccountHint?): Account {
         val activeAccounts = accountDao.getActiveOnce()
-        val fallback = activeAccounts.firstOrNull { it.name == Constants.DEFAULT_ACCOUNT_NAME }
+        val fallback = activeAccounts.firstOrNull { it.isPrimary }
+            ?: activeAccounts.firstOrNull { it.name == Constants.DEFAULT_ACCOUNT_NAME }
             ?: activeAccounts.firstOrNull()
             ?: error("В базе нет ни одного активного счёта — нарушен инвариант сидирования (Шаг 1).")
 

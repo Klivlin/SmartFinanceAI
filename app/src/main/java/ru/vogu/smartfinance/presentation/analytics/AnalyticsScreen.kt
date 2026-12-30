@@ -111,6 +111,40 @@ fun AnalyticsScreen(
                 )
             }
 
+            item {
+                SectionCard(title = "Динамика расходов") {
+                    DailySpendingLineChart(
+                        points = state.summary?.dailySpending ?: emptyList(),
+                        baseCurrency = state.baseCurrency
+                    )
+                }
+            }
+
+            item {
+                SectionCard(title = "Расходы по категориям") {
+                    CategoryPieChart(
+                        breakdown = state.summary?.categoryBreakdown ?: emptyList(),
+                        baseCurrency = state.baseCurrency
+                    )
+                }
+            }
+
+            val topTransactions = state.summary?.topTransactions.orEmpty()
+            if (topTransactions.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Топ трат за период",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+                items(topTransactions, key = { it.id }) { transaction ->
+                    TopTransactionRow(
+                        transaction = transaction,
+                        category = transaction.categoryId?.let { state.categoriesById[it] },
+                        account = state.accountsById[transaction.accountId]
+                    )
+                }
+            }
             if (state.forecast.isNotEmpty()) {
                 item {
                     ForecastCard(forecast = state.forecast, baseCurrency = state.baseCurrency)
@@ -141,40 +175,7 @@ fun AnalyticsScreen(
                 }
             }
 
-            item {
-                SectionCard(title = "Расходы по категориям") {
-                    CategoryPieChart(
-                        breakdown = state.summary?.categoryBreakdown ?: emptyList(),
-                        baseCurrency = state.baseCurrency
-                    )
-                }
-            }
 
-            item {
-                SectionCard(title = "Динамика расходов") {
-                    DailySpendingLineChart(
-                        points = state.summary?.dailySpending ?: emptyList(),
-                        baseCurrency = state.baseCurrency
-                    )
-                }
-            }
-
-            val topTransactions = state.summary?.topTransactions.orEmpty()
-            if (topTransactions.isNotEmpty()) {
-                item {
-                    Text(
-                        text = "Топ трат за период",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-                items(topTransactions, key = { it.id }) { transaction ->
-                    TopTransactionRow(
-                        transaction = transaction,
-                        category = transaction.categoryId?.let { state.categoriesById[it] },
-                        account = state.accountsById[transaction.accountId]
-                    )
-                }
-            }
         }
         }
     }
@@ -187,16 +188,9 @@ private fun PeriodSelector(selected: AnalyticsPeriod, onSelected: (AnalyticsPeri
         AnalyticsPeriod.MONTH to "Месяц",
         AnalyticsPeriod.YEAR to "Год"
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        options.forEach { (period, label) ->
-            androidx.compose.material3.FilterChip(
-                selected = selected == period,
-                onClick = { onSelected(period) },
-                label = { Text(label) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-    }
+    ru.vogu.smartfinance.core.ui.components.LedgerTabs(
+        options.map { it.second }, options.indexOfFirst { it.first == selected }
+    ) { onSelected(options[it].first) }
 }
 
 @Composable
@@ -208,7 +202,7 @@ private fun TotalsCard(totalExpenses: BigDecimal?, totalIncome: BigDecimal?, bas
         Text(net?.formatAsCurrency(baseCurrency) ?: "—", style = MaterialTheme.typography.displaySmall,
             color = if (net != null && net.signum() < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         PremiumCard(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("Доходы" to totalIncome, "Расходы" to totalExpenses).forEachIndexed { index, (label, amount) ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(label, style = MaterialTheme.typography.bodyMedium)
@@ -250,9 +244,9 @@ private fun ForecastCard(forecast: List<ru.vogu.smartfinance.domain.usecase.Mont
     PremiumCard(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), MaterialTheme.shapes.medium)
+
     ) {
-    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier = Modifier.padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = AppIcons.Analytics,
@@ -394,8 +388,8 @@ private fun TipsList(tips: List<String>) {
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
     PremiumCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium)
+        Column(modifier = Modifier.padding(vertical = 16.dp)) {
+            Text(text = title, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, style = MaterialTheme.typography.titleLarge)
             Spacer(modifier = Modifier.height(12.dp))
             content()
         }

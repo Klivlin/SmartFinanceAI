@@ -41,14 +41,9 @@ fun PremiumCard(
     content: @Composable () -> Unit
 ) {
     val cardModifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
-    Card(
-        modifier = cardModifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
-    ) {
+    androidx.compose.foundation.layout.Column(cardModifier) {
         content()
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -66,8 +61,7 @@ fun DuotoneIconBadge(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
-            .background(color.copy(alpha = 0.16f)),
+            ,
         contentAlignment = Alignment.Center,
         content = content
     )
@@ -117,4 +111,19 @@ fun TitleRule(modifier: Modifier = Modifier) {
         modifier = modifier.padding(horizontal = 16.dp),
         color = MaterialTheme.colorScheme.outline.copy(alpha = 0.24f)
     )
+}
+
+@Composable
+fun LedgerTabs(labels: List<String>, index: Int, select: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth()) {
+        labels.forEachIndexed { i, label ->
+            val ink = if (index == i) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f).clickable { select(i) },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.material3.Text(label, modifier = Modifier.padding(vertical = 13.dp),
+                    color = ink, style = MaterialTheme.typography.titleMedium)
+                HorizontalDivider(thickness = 2.dp, color = if (index == i) ink else MaterialTheme.colorScheme.outlineVariant)
+            }
+        }
+    }
 }

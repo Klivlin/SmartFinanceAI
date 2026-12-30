@@ -26,11 +26,11 @@ val AppTypography = Typography(
     // минималистика (референс пользователя: "GOOD AFTERNOON" тонким шрифтом с трекингом,
     // а не жирный капс). Заглавные буквы передаются самими строками на местах вызова.
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 23.sp,
-        lineHeight = 26.sp,
-        letterSpacing = (-0.4).sp
+        fontFamily = FontFamily.Serif,
+        fontWeight = FontWeight.Normal,
+        fontSize = 29.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.8).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.Default,

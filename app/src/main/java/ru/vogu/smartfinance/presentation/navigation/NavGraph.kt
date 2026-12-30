@@ -24,6 +24,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -66,11 +68,10 @@ private data class BottomNavTab(val screen: Screen, val label: String, val icon:
  * [HorizontalPager] в [MainTabsPager] — индекс вкладки здесь ЕСТЬ номер страницы пейджера.
  */
 private val bottomNavTabs = listOf(
-    BottomNavTab(Screen.Chat, "Чат", AppIcons.Chat),
+    BottomNavTab(Screen.Chat, "Обзор", Icons.Filled.Home),
     BottomNavTab(Screen.Analytics, "Аналитика", AppIcons.Analytics),
     BottomNavTab(Screen.Accounts, "Счета", AppIcons.Wallet),
-    BottomNavTab(Screen.Budget, "Категории", AppIcons.Categories),
-    BottomNavTab(Screen.Settings, "Настройки", AppIcons.Settings)
+    BottomNavTab(Screen.Budget, "Бюджет", AppIcons.Categories)
 )
 
 /**
@@ -115,60 +116,28 @@ fun SmartFinanceNavGraph(
     Scaffold(
         bottomBar = {
             if (!imeVisible && currentRoute == Screen.MainTabs.route) {
-                Column {
-                    // Тонкая линия вместо тяжёлой Material-тени — граница таб-бара в iOS
-                    // рисуется хairline-разделителем, а не elevation.
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
-                    // Свой Row вместо Material3 NavigationBar — круглая icon-button подложка
-                    // + подпись под ней, тот же язык, что и круглые кнопки действий на главном
-                    // экране (референс пользователя: 外卖/自提/快递 — иконка в кружке, текст ниже).
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surface)
-                            .navigationBarsPadding()
-                            .padding(vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                    ) {
+                Column(Modifier.background(MaterialTheme.colorScheme.background)) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
                         bottomNavTabs.forEachIndexed { index, tab ->
-                            val selected = pagerState.currentPage == index
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .weight(1f).clip(MaterialTheme.shapes.medium)
-                                    .clickable {
-                                        if (!selected) {
-                                            coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                        }
-                                    }
-                                    .padding(horizontal = 0.dp, vertical = 5.dp)
-                            ) {
-                                // Тонкое кольцо вокруг активной вкладки вместо закрашенного
-                                // кружка — приём "нарисованного от руки" выделения из референса
-                                // (японский минимализм: акцент линией, а не заливкой).
-                                Box(
-                                    modifier = Modifier
-                                        .size(width = 54.dp, height = 32.dp)
-                                        .clip(MaterialTheme.shapes.extraLarge)
-                                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer
-                                            else androidx.compose.ui.graphics.Color.Transparent),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = tab.icon,
-                                        contentDescription = null,
-                                        tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                            if (index == 2) {
+                                Box(Modifier.size(52.dp).clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .clickable { navController.navigate(Screen.Chat.route) { launchSingleTop = true } },
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(AppIcons.Plus, "Добавить операцию", Modifier.size(28.dp),
+                                        tint = MaterialTheme.colorScheme.onPrimary)
                                 }
-                                Text(
-                                    text = tab.label,
-                                    fontSize = 10.sp,
-                                    maxLines = 1,
-                                    letterSpacing = 0.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            }
+                            val selected = pagerState.currentPage == index
+                            val tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            Column(Modifier.weight(1f).clickable {
+                                coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                            }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(tab.icon, null, Modifier.size(23.dp), tint = tint)
+                                Text(tab.label, fontSize = 11.sp, color = tint,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                             }
                         }
                     }
@@ -188,14 +157,29 @@ fun SmartFinanceNavGraph(
             composable(Screen.MainTabs.route) {
                 MainTabsPager(
                     pagerState = pagerState,
-                    isDarkTheme = isDarkTheme,
-                    onToggleTheme = onToggleTheme,
-                    onNavigateToScanner = { navController.navigate(Screen.Scanner.route) },
+                    onSettings = { navController.navigate(Screen.Settings.route) },
+                    onEntry = { navController.navigate(Screen.Chat.route) },
                     onOpenCategory = { categoryId -> navController.navigate(Screen.CategoryDetail.createRoute(categoryId)) },
                     onOpenAccount = { accountId -> navController.navigate(Screen.AccountDetail.createRoute(accountId)) },
                     onNavigateToHistory = { navController.navigate(Screen.History.route) },
                     onReturnToChat = { coroutineScope.launch { pagerState.animateScrollToPage(0) } }
                 )
+            }
+            composable(Screen.Chat.route) { entry ->
+                val owner = androidx.compose.runtime.remember(entry) {
+                    navController.getBackStackEntry(Screen.MainTabs.route)
+                }
+                ChatScreen(
+                    onClose = { navController.popBackStack() },
+                    onNavigateToScanner = { navController.navigate(Screen.Scanner.route) },
+                    onHistory = { navController.navigate(Screen.History.route) },
+                    viewModel = androidx.hilt.navigation.compose.hiltViewModel(owner)
+                )
+            }
+            composable(Screen.Settings.route) {
+                SettingsScreen(isDarkTheme, onToggleTheme,
+                    onNavigateToHistory = { navController.navigate(Screen.History.route) },
+                    onBack = { navController.popBackStack() })
             }
             composable(Screen.Scanner.route) {
                 ScannerScreen(
@@ -238,28 +222,26 @@ fun SmartFinanceNavGraph(
 @Composable
 private fun MainTabsPager(
     pagerState: androidx.compose.foundation.pager.PagerState,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
-    onNavigateToScanner: () -> Unit,
+    onSettings: () -> Unit,
+    onEntry: () -> Unit,
     onOpenCategory: (Long) -> Unit,
     onOpenAccount: (Long) -> Unit,
     onNavigateToHistory: () -> Unit,
     onReturnToChat: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     HorizontalPager(
         state = pagerState,
         modifier = Modifier.fillMaxSize()
     ) { page ->
         when (page) {
-            0 -> ChatScreen(onNavigateToScanner = onNavigateToScanner, onHistory = onNavigateToHistory)
+            0 -> ru.vogu.smartfinance.presentation.chat.Overview(
+                settings = onSettings, history = onNavigateToHistory, enter = onEntry,
+                accounts = { scope.launch { pagerState.animateScrollToPage(2) } }
+            )
             1 -> AnalyticsScreen(onNavigateBack = onReturnToChat)
             2 -> AccountsScreen(onNavigateBack = onReturnToChat, onOpenAccount = onOpenAccount)
             3 -> BudgetScreen(onNavigateBack = onReturnToChat, onOpenCategory = onOpenCategory)
-            4 -> SettingsScreen(
-                isDarkTheme = isDarkTheme,
-                onToggleTheme = onToggleTheme,
-                onNavigateToHistory = onNavigateToHistory
-            )
         }
     }
 }

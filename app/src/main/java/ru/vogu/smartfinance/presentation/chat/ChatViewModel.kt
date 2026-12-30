@@ -121,7 +121,7 @@ class ChatViewModel @Inject constructor(
             ),
             editingCategories = ref.categories,
             editingAccounts = ref.accounts,
-            primaryAccount = ref.accounts.firstOrNull { it.isPrimary } ?: ref.accounts.firstOrNull()
+            primaryAccount = ref.accounts.firstOrNull { it.isPrimary && !it.isArchived } ?: ref.accounts.firstOrNull { !it.isArchived }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChatState())
 

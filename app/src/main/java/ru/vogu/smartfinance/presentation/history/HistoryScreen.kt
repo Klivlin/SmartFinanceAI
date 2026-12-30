@@ -139,34 +139,10 @@ fun HistoryScreen(
                 }
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = state.filter == null,
-                    onClick = { viewModel.onIntent(HistoryIntent.FilterChanged(null)) },
-                    label = { Text("Все", maxLines = 1, softWrap = false) }
-                )
-                FilterChip(
-                    selected = state.filter == TransactionType.EXPENSE,
-                    onClick = { viewModel.onIntent(HistoryIntent.FilterChanged(TransactionType.EXPENSE)) },
-                    label = { Text("Расходы", maxLines = 1, softWrap = false) }
-                )
-                FilterChip(
-                    selected = state.filter == TransactionType.INCOME,
-                    onClick = { viewModel.onIntent(HistoryIntent.FilterChanged(TransactionType.INCOME)) },
-                    label = { Text("Доходы", maxLines = 1, softWrap = false) }
-                )
-                FilterChip(
-                    selected = state.filter == TransactionType.TRANSFER,
-                    onClick = { viewModel.onIntent(HistoryIntent.FilterChanged(TransactionType.TRANSFER)) },
-                    label = { Text("Переводы", maxLines = 1, softWrap = false) }
-                )
-            }
+            val filters = listOf(null, TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.TRANSFER)
+            ru.vogu.smartfinance.core.ui.components.LedgerTabs(
+                listOf("Все", "Траты", "Доходы", "Перевод"), filters.indexOf(state.filter)
+            ) { viewModel.onIntent(HistoryIntent.FilterChanged(filters[it])) }
 
             if (filteredRows.isEmpty() && !state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -231,7 +207,7 @@ private fun HistoryRowItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
+                .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             DuotoneIconBadge(color = color, size = 40.dp) {
