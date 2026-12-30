@@ -61,18 +61,8 @@ fun DashboardHeader(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 12.dp)
-            .shadow(elevation = 20.dp, shape = RoundedCornerShape(28.dp), ambientColor = Color(0x400A84FF), spotColor = Color(0x400A84FF))
-            .clip(RoundedCornerShape(28.dp))
+            .clip(RoundedCornerShape(22.dp))
             .background(heroGradientBrush())
-            // Лёгкий диагональный "глянец" сверху — вместо плоской заливки создаёт ощущение
-            // стекла/премиального материала, а не флэт-дизайна по умолчанию.
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
-                    start = Offset(0f, 0f),
-                    end = Offset(0f, 260f)
-                )
-            )
             .clickable(onClick = onToggleExpand)
     ) {
         val content = heroContentColor()
@@ -84,7 +74,7 @@ fun DashboardHeader(
             ) {
                 Column {
                     Text(
-                        text = if (primaryAccount != null) "ОСНОВНОЙ СЧЁТ · ${primaryAccount.name}" else "ОСНОВНОЙ СЧЁТ",
+                        text = primaryAccount?.name ?: "Основной счёт",
                         style = MaterialTheme.typography.labelSmall,
                         color = content.copy(alpha = 0.75f)
                     )
@@ -114,7 +104,7 @@ fun DashboardHeader(
                     if (accounts.size > 1) {
                         Column(modifier = Modifier.padding(bottom = 14.dp)) {
                             Text(
-                                text = "ВСЕ СЧЕТА",
+                                text = "Все счета",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = content.copy(alpha = 0.75f)
                             )
@@ -152,7 +142,7 @@ fun DashboardHeader(
                         }
                         Column(modifier = Modifier.padding(top = 14.dp)) {
                             Text(
-                                text = "Бюджет по категориям: $budgetPercent%",
+                                text = "Использовано бюджета $budgetPercent%",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = content.copy(alpha = 0.85f)
                             )

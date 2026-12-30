@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.chat
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -164,7 +166,7 @@ class ChatViewModel @Inject constructor(
     }
 
     private fun confirmInitialBalance(amountText: String) {
-        val amount = amountText.trim().replace(',', '.').toBigDecimalOrNull()
+        val amount = amountText.trim().parseAmountInput()
         if (amount == null) {
             uiState.update { it.copy(errorMessage = "Введите корректную сумму баланса.") }
             return

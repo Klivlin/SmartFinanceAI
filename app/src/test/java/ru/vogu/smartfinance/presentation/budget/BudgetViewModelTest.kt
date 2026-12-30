@@ -51,8 +51,8 @@ class BudgetViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        every { getBudgetStatusUseCase() } returns statuses
-        every { getIncomeCategoryStatusUseCase() } returns MutableStateFlow(emptyList())
+        every { getBudgetStatusUseCase(any()) } returns statuses
+        every { getIncomeCategoryStatusUseCase(any()) } returns MutableStateFlow(emptyList())
         viewModel = BudgetViewModel(
             getBudgetStatusUseCase,
             getIncomeCategoryStatusUseCase,
@@ -69,7 +69,7 @@ class BudgetViewModelTest {
     }
 
     private fun TestScope.keepStateAlive() {
-        backgroundScope.launch { viewModel.state.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
     }
 
     @Test

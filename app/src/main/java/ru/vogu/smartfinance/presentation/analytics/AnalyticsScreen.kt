@@ -48,7 +48,6 @@ import ru.vogu.smartfinance.core.ui.components.CategoryPieChart
 import ru.vogu.smartfinance.core.ui.components.DailySpendingLineChart
 import ru.vogu.smartfinance.core.ui.components.DuotoneIconBadge
 import ru.vogu.smartfinance.core.ui.components.SavingsProjectionBottomSheet
-import ru.vogu.smartfinance.core.ui.components.TitleRule
 import ru.vogu.smartfinance.core.ui.components.categoryColorFor
 import ru.vogu.smartfinance.core.ui.components.categoryIconFor
 import ru.vogu.smartfinance.core.ui.icons.AppIcons
@@ -80,7 +79,7 @@ fun AnalyticsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("АНАЛИТИКА", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("Аналитика", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(AppIcons.Back, contentDescription = "Назад")
@@ -90,9 +89,6 @@ fun AnalyticsScreen(
         }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-        ru.vogu.smartfinance.core.ui.components.AppLogo(
-            modifier = Modifier.align(Alignment.Center)
-        )
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -100,7 +96,6 @@ fun AnalyticsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { TitleRule() }
             item {
                 PeriodSelector(
                     selected = state.period,
@@ -192,85 +187,43 @@ private fun PeriodSelector(selected: AnalyticsPeriod, onSelected: (AnalyticsPeri
         AnalyticsPeriod.MONTH to "Месяц",
         AnalyticsPeriod.YEAR to "Год"
     )
-    // Тонкие подчёркнутые вкладки вместо тяжёлого закрашенного SegmentedButton — тот же
-    // минималистичный язык, что и в нижней навигации (акцент линией, а не заливкой).
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         options.forEach { (period, label) ->
-            val isSelected = selected == period
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .padding(vertical = 4.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .clickable { onSelected(period) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .height(1.5.dp)
-                        .width(if (isSelected) 24.dp else 0.dp)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-            }
+            androidx.compose.material3.FilterChip(
+                selected = selected == period,
+                onClick = { onSelected(period) },
+                label = { Text(label) },
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
 
 @Composable
 private fun TotalsCard(totalExpenses: BigDecimal?, totalIncome: BigDecimal?, baseCurrency: String) {
-    PremiumCard(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Расходы", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = totalExpenses?.formatAsCurrency(baseCurrency) ?: "—",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Доходы", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        text = totalIncome?.formatAsCurrency(baseCurrency) ?: "—",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = amountColor(isIncome = true)
-                    )
-                }
-            }
-
-            if (totalExpenses != null && totalIncome != null) {
-                // Остаток за период — CLAUDE.md список доработок, п.6 ("разность между расходами
-                // и доходами"). Оба слагаемых уже посчитаны для верхних колонок — просто вычитаем.
-                val net = totalIncome - totalExpenses
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 14.dp, bottom = 10.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Остаток за период",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = net.formatAsCurrency(baseCurrency),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = amountColor(isIncome = net.signum() >= 0)
-                    )
+    val net = if (totalIncome != null && totalExpenses != null) totalIncome - totalExpenses else null
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Доходы минус расходы", style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(net?.formatAsCurrency(baseCurrency) ?: "—", style = MaterialTheme.typography.displaySmall,
+            color = if (net != null && net.signum() < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        PremiumCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf("Доходы" to totalIncome, "Расходы" to totalExpenses).forEachIndexed { index, (label, amount) ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        Text(amount?.formatAsCurrency(baseCurrency) ?: "—", style = MaterialTheme.typography.titleMedium,
+                            color = amountColor(isIncome = index == 0))
+                    }
+                    val largest = maxOf(totalIncome ?: BigDecimal.ZERO, totalExpenses ?: BigDecimal.ZERO)
+                    if (amount != null && largest.signum() > 0) {
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { amount.divide(largest, 4, java.math.RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = if (index == 0) amountColor(true) else MaterialTheme.colorScheme.secondary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -309,7 +262,7 @@ private fun ForecastCard(forecast: List<ru.vogu.smartfinance.domain.usecase.Mont
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "ПРОГНОЗ НА СЛЕДУЮЩИЙ МЕСЯЦ",
+                text = "Прогноз на следующий месяц",
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )

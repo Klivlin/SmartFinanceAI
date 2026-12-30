@@ -28,6 +28,7 @@ room {
 android {
     namespace = "ru.vogu.smartfinance"
     compileSdk = 35
+    buildToolsVersion = "35.0.0"
 
     defaultConfig {
         applicationId = "ru.vogu.smartfinance"

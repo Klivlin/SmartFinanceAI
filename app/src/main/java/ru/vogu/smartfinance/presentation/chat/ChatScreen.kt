@@ -9,6 +9,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import ru.vogu.smartfinance.core.parseAmountInput
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Column
@@ -74,6 +77,7 @@ import java.util.Locale
 @Composable
 fun ChatScreen(
     onNavigateToScanner: () -> Unit,
+    onHistory: () -> Unit,
     viewModel: ChatViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -144,7 +148,7 @@ fun ChatScreen(
                     val tx = effect.transaction
                     val result = snackbarHostState.showSnackbar(
                         message = "«${tx.title}» на ${tx.amount.formatAsCurrency(tx.originalCurrency)} удалено",
-                        actionLabel = "ОТМЕНИТЬ",
+                        actionLabel = "Отменить",
                         withDismissAction = true
                     )
                     if (result == SnackbarResult.ActionPerformed) {
@@ -213,7 +217,7 @@ fun ChatScreen(
             TopAppBar(
                 title = {
                     Text(
-                        "ЧАТ",
+                        "SmartFinance",
                         style = MaterialTheme.typography.headlineMedium
                     )
                 },
@@ -221,6 +225,7 @@ fun ChatScreen(
                     // Аналитика/Счета/Категории/тема переехали в нижнюю навигацию и "Настройки"
                     // (CLAUDE.md §5.2) — здесь остаётся только то, что относится к самому чату.
                     var menuExpanded by remember { mutableStateOf(false) }
+                    TextButton(onClick = onHistory) { Text("История") }
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             imageVector = Icons.Filled.MoreVert,
@@ -251,9 +256,6 @@ fun ChatScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-        ru.vogu.smartfinance.core.ui.components.AppLogo(
-            modifier = Modifier.align(Alignment.Center)
-        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -269,7 +271,11 @@ fun ChatScreen(
 
             Box(modifier = Modifier.weight(1f)) {
                 if (state.messages.isEmpty()) {
-                    EmptyChatPlaceholder(modifier = Modifier.align(Alignment.Center))
+                    EmptyChatPlaceholder(
+                        modifier = Modifier.align(Alignment.Center),
+                        enabled = state.inputText.isBlank() && !state.isSending,
+                        onExample = { viewModel.onIntent(ChatIntent.InputTextChanged(it)) }
+                    )
                 } else {
                     LazyColumn(
                         state = listState,
@@ -370,6 +376,8 @@ private fun InitialBalanceDialog(onConfirm: (String) -> Unit, onSkip: () -> Unit
                     value = amountText,
                     onValueChange = { amountText = it },
                     label = { Text("Текущий баланс, ₽") },
+                    isError = amountText.isNotBlank() && amountText.parseAmountInput() == null,
+                    supportingText = { Text("Например, 12 500,50") },
                     singleLine = true,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal
@@ -381,7 +389,7 @@ private fun InitialBalanceDialog(onConfirm: (String) -> Unit, onSkip: () -> Unit
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(amountText) }, enabled = amountText.isNotBlank()) {
+            Button(onClick = { onConfirm(amountText) }, enabled = amountText.parseAmountInput() != null) {
                 Text("Сохранить")
             }
         },
@@ -392,13 +400,22 @@ private fun InitialBalanceDialog(onConfirm: (String) -> Unit, onSkip: () -> Unit
 }
 
 @Composable
-private fun EmptyChatPlaceholder(modifier: Modifier = Modifier) {
-    Text(
-        text = "Напишите, например: «такси 450» или «кофе 250 с карты» — SmartFinance AI сам разберёт операцию.",
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.padding(horizontal = 32.dp)
-    )
+private fun EmptyChatPlaceholder(modifier: Modifier, enabled: Boolean, onExample: (String) -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text("Что записать?", style = MaterialTheme.typography.headlineMedium)
+        Text("Введите операцию или выберите пример. Перед отправкой сумму можно изменить.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        listOf("Такси 450", "Кофе 250", "Зарплата 80000").forEach { example ->
+            androidx.compose.material3.OutlinedButton(
+                onClick = { onExample(example) },
+                enabled = enabled,
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(example) }
+        }
+    }
 }
 
 private fun buildSpeechRecognizerIntent() =

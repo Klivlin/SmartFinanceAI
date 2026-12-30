@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.chat.components
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -89,8 +91,14 @@ fun EditTransactionBottomSheet(
         }
     }
 
-    val amount = amountText.replace(',', '.').toBigDecimalOrNull()
-    val canSave = amount != null && amount.signum() > 0 && title.isNotBlank() &&
+    val amount = amountText.parseAmountInput()
+    val source = accounts.firstOrNull { it.id == selectedAccountId }
+    val destination = accounts.firstOrNull { it.id == selectedToAccountId }
+    val currencyChange = type == TransactionType.TRANSFER && destination != null &&
+        source?.currency != destination.currency &&
+        (transaction.toAmount == null || transaction.accountId != selectedAccountId ||
+            transaction.toAccountId != selectedToAccountId)
+    val canSave = !currencyChange && amount != null && amount.signum() > 0 && title.isNotBlank() &&
         (type != TransactionType.TRANSFER || (selectedToAccountId != null && selectedToAccountId != selectedAccountId))
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -109,7 +117,13 @@ fun EditTransactionBottomSheet(
                     .forEach { candidate ->
                         FilterChip(
                             selected = type == candidate,
-                            onClick = { type = candidate },
+                            onClick = {
+                                if (type != candidate) {
+                                    type = candidate
+                                    selectedCategoryId = null
+                                    selectedToAccountId = null
+                                }
+                            },
                             label = { Text(labelFor(candidate)) },
                             modifier = Modifier.padding(end = 8.dp)
                         )
@@ -175,7 +189,10 @@ fun EditTransactionBottomSheet(
                 optionLabel = { it.name },
                 selectedId = selectedAccountId,
                 optionId = { it.id },
-                onSelected = { selectedAccountId = it.id },
+                onSelected = {
+                    selectedAccountId = it.id
+                    if (selectedToAccountId == it.id) selectedToAccountId = null
+                },
                 modifier = Modifier.padding(top = 12.dp)
             )
 
@@ -191,6 +208,10 @@ fun EditTransactionBottomSheet(
                 )
             }
 
+            if (currencyChange) {
+                Text("Для другой валютной пары создайте новый перевод в разделе «Счета».",
+                    color = MaterialTheme.colorScheme.error)
+            }
             Button(
                 onClick = {
                     val finalAmount = amount ?: return@Button
@@ -202,7 +223,15 @@ fun EditTransactionBottomSheet(
                         transaction.copy(
                             title = title.trim(),
                             amount = finalAmount,
-                            amountBase = finalAmount,
+                            amountBase = if (finalAmount.compareTo(transaction.amount) == 0) transaction.amountBase
+                                else finalAmount.multiply(transaction.exchangeRate),
+                            transferFeeAmount = if (type == TransactionType.TRANSFER) transaction.transferFeeAmount else null,
+                            toAmount = transaction.toAmount?.takeIf {
+                                type == TransactionType.TRANSFER && transaction.accountId == selectedAccountId &&
+                                    transaction.toAccountId == selectedToAccountId
+                            }?.let { credited ->
+                                ru.vogu.smartfinance.domain.model.revisedCredit(transaction.amount, credited, finalAmount)
+                            },
                             transactionType = type,
                             categoryId = if (type == TransactionType.TRANSFER) null else selectedCategoryId,
                             accountId = selectedAccountId,

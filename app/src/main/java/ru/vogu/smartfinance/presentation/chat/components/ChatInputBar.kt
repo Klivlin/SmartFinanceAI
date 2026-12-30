@@ -82,7 +82,7 @@ fun ChatInputBar(
                         .heightIn(min = 46.dp, max = 140.dp),
                     placeholder = {
                         Text(
-                            "Например: такси 450",
+                            "Такси 450",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },

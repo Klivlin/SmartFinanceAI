@@ -39,7 +39,6 @@ import ru.vogu.smartfinance.core.common.formatAsCurrency
 import ru.vogu.smartfinance.core.database.entity.TransactionType
 import ru.vogu.smartfinance.core.ui.components.DuotoneIconBadge
 import ru.vogu.smartfinance.core.ui.components.PremiumCard
-import ru.vogu.smartfinance.core.ui.components.TitleRule
 import ru.vogu.smartfinance.core.ui.components.categoryColorFor
 import ru.vogu.smartfinance.core.ui.components.categoryIconFor
 import ru.vogu.smartfinance.core.ui.icons.AppIcons
@@ -104,7 +103,7 @@ fun HistoryScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("ИСТОРИЯ", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("История", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(AppIcons.Back, contentDescription = "Назад")
@@ -114,12 +113,31 @@ fun HistoryScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
-        val filteredRows = state.filteredRows
+        val search = androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf("")
+        }
+        val query = search.value.trim()
+        val filteredRows = state.filteredRows.filter { row ->
+            query.isEmpty() || listOfNotNull(row.transaction.title, row.category?.name, row.account?.name)
+                .any { it.contains(query, ignoreCase = true) }
+        }
         val grouped = filteredRows.groupBy { it.transaction.timestamp.atZone(ZoneId.systemDefault()).toLocalDate() }
             .toSortedMap(compareByDescending { it })
 
         Column(modifier = Modifier.padding(innerPadding)) {
-            TitleRule(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            androidx.compose.material3.OutlinedTextField(
+                value = search.value,
+                onValueChange = { search.value = it },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                singleLine = true,
+                shape = MaterialTheme.shapes.large,
+                placeholder = { Text("Название, категория или счёт") },
+                trailingIcon = {
+                    if (search.value.isNotEmpty()) androidx.compose.material3.TextButton(
+                        onClick = { search.value = "" }
+                    ) { Text("Сбросить") }
+                }
+            )
 
             Row(
                 modifier = Modifier
@@ -153,7 +171,7 @@ fun HistoryScreen(
             if (filteredRows.isEmpty() && !state.isLoading) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Операций пока нет",
+                        text = if (state.rows.isEmpty()) "Операций пока нет" else "По этим условиям ничего нет",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

@@ -88,16 +88,13 @@ fun SettingsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("НАСТРОЙКИ", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("Настройки", style = MaterialTheme.typography.headlineMedium) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-        ru.vogu.smartfinance.core.ui.components.AppLogo(
-            modifier = Modifier.align(Alignment.Center)
-        )
         Column(
             modifier = Modifier
                 .padding(innerPadding)

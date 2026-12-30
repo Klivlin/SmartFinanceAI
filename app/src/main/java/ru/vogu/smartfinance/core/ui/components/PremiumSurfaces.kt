@@ -43,10 +43,10 @@ fun PremiumCard(
     val cardModifier = if (onClick != null) modifier.clickable(onClick = onClick) else modifier
     Card(
         modifier = cardModifier,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.18f))
     ) {
         content()
     }
@@ -113,26 +113,8 @@ fun AppLogo(modifier: Modifier = Modifier, size: Dp = 132.dp) {
  */
 @Composable
 fun TitleRule(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-        )
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 10.dp)
-                .size(6.dp)
-                .rotate(45f)
-                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
-        )
-        HorizontalDivider(
-            modifier = Modifier.weight(1f),
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)
-        )
-    }
+    HorizontalDivider(
+        modifier = modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.24f)
+    )
 }

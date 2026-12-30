@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.isImeVisible
@@ -134,37 +135,28 @@ fun SmartFinanceNavGraph(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .clip(MaterialTheme.shapes.medium)
+                                    .weight(1f).clip(MaterialTheme.shapes.medium)
                                     .clickable {
                                         if (!selected) {
                                             coroutineScope.launch { pagerState.animateScrollToPage(index) }
                                         }
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .padding(horizontal = 0.dp, vertical = 5.dp)
                             ) {
                                 // Тонкое кольцо вокруг активной вкладки вместо закрашенного
                                 // кружка — приём "нарисованного от руки" выделения из референса
                                 // (японский минимализм: акцент линией, а не заливкой).
                                 Box(
                                     modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .then(
-                                            if (selected) {
-                                                Modifier.border(
-                                                    width = 1.2.dp,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    shape = CircleShape
-                                                )
-                                            } else {
-                                                Modifier
-                                            }
-                                        ),
+                                        .size(width = 54.dp, height = 32.dp)
+                                        .clip(MaterialTheme.shapes.extraLarge)
+                                        .background(if (selected) MaterialTheme.colorScheme.primaryContainer
+                                            else androidx.compose.ui.graphics.Color.Transparent),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = tab.icon,
-                                        contentDescription = tab.label,
+                                        contentDescription = null,
                                         tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp)
                                     )
@@ -172,8 +164,9 @@ fun SmartFinanceNavGraph(
                                 Text(
                                     text = tab.label,
                                     fontSize = 10.sp,
-                                    letterSpacing = 0.3.sp,
-                                    fontWeight = FontWeight.Normal,
+                                    maxLines = 1,
+                                    letterSpacing = 0.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -186,7 +179,7 @@ fun SmartFinanceNavGraph(
         NavHost(
             navController = navController,
             startDestination = Screen.MainTabs.route,
-            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
+            modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()).consumeWindowInsets(androidx.compose.foundation.layout.PaddingValues(bottom = innerPadding.calculateBottomPadding())),
             enterTransition = { fadeIn(fadeSpec) },
             exitTransition = { fadeOut(fadeSpec) },
             popEnterTransition = { fadeIn(fadeSpec) },
@@ -258,7 +251,7 @@ private fun MainTabsPager(
         modifier = Modifier.fillMaxSize()
     ) { page ->
         when (page) {
-            0 -> ChatScreen(onNavigateToScanner = onNavigateToScanner)
+            0 -> ChatScreen(onNavigateToScanner = onNavigateToScanner, onHistory = onNavigateToHistory)
             1 -> AnalyticsScreen(onNavigateBack = onReturnToChat)
             2 -> AccountsScreen(onNavigateBack = onReturnToChat, onOpenAccount = onOpenAccount)
             3 -> BudgetScreen(onNavigateBack = onReturnToChat, onOpenCategory = onOpenCategory)

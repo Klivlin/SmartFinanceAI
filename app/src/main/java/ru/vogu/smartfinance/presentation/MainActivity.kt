@@ -70,6 +70,10 @@ class MainActivity : ComponentActivity() {
             // она расходится с системной, между экранами на долю кадра проглядывает белый
             // windowBackground при смене конфигурации/пересоздании окна.
             LaunchedEffect(effectiveDark) {
+                androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !effectiveDark
+                    isAppearanceLightNavigationBars = !effectiveDark
+                }
                 window.decorView.setBackgroundColor(
                     (if (effectiveDark) md_theme_dark_background else md_theme_background).toArgb()
                 )
@@ -85,7 +89,9 @@ class MainActivity : ComponentActivity() {
                         this@MainActivity,
                         Manifest.permission.POST_NOTIFICATIONS
                     ) == PackageManager.PERMISSION_GRANTED
-                    if (!granted) {
+                    val prompt = getSharedPreferences("permission_prompts", MODE_PRIVATE)
+                    if (!granted && !prompt.getBoolean("notifications", false)) {
+                        prompt.edit().putBoolean("notifications", true).apply()
                         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     }
                 }

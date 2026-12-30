@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.accounts
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +59,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import kotlinx.coroutines.launch
 import ru.vogu.smartfinance.core.ui.components.PremiumCard
 import ru.vogu.smartfinance.core.ui.components.SavingsProjectionBottomSheet
-import ru.vogu.smartfinance.core.ui.components.TitleRule
 import ru.vogu.smartfinance.core.ui.icons.AppIcons
 import ru.vogu.smartfinance.core.common.formatAsCurrency
 import ru.vogu.smartfinance.core.database.entity.AccountType
@@ -141,7 +142,12 @@ fun AccountsScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("СЧЕТА", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("Счета", style = MaterialTheme.typography.headlineMedium) },
+                actions = {
+                    IconButton(onClick = { viewModel.onIntent(AccountsIntent.AddAccountRequested) }) {
+                        Icon(AppIcons.Plus, contentDescription = "Добавить")
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(AppIcons.Back, contentDescription = "Назад")
@@ -149,17 +155,9 @@ fun AccountsScreen(
                 }
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { viewModel.onIntent(AccountsIntent.AddAccountRequested) }) {
-                Icon(AppIcons.Plus, contentDescription = "Добавить счёт")
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-        ru.vogu.smartfinance.core.ui.components.AppLogo(
-            modifier = Modifier.align(Alignment.Center)
-        )
         if (state.accounts.isEmpty() && !state.isLoading) {
             Box(
                 modifier = Modifier
@@ -183,7 +181,16 @@ fun AccountsScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { TitleRule(modifier = Modifier.padding(bottom = 4.dp)) }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Баланс по валютам", style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.accounts.groupBy { it.currency }.forEach { (currency, accounts) ->
+                        Text(accounts.sumOf { it.balance }.formatAsCurrency(currency),
+                            style = MaterialTheme.typography.headlineMedium)
+                    }
+                }
+            }
             items(state.accounts, key = { it.id }) { account ->
                 AccountRow(
                     account = account,
@@ -536,12 +543,14 @@ private fun TransferBottomSheet(
     onSubmit: (toAccountId: Long, amountText: String, feeText: String) -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selectedAccount by remember(otherAccounts) { mutableStateOf(otherAccounts.firstOrNull()) }
+    var destinationId by remember { mutableStateOf(otherAccounts.firstOrNull()?.id) }
+    val selectedAccount = otherAccounts.firstOrNull { it.id == destinationId }
     var amountText by remember { mutableStateOf("") }
     var feeText by remember { mutableStateOf("") }
 
-    val amount = amountText.trim().replace(',', '.').toBigDecimalOrNull()
-    val canSubmit = selectedAccount != null && amount != null && amount.signum() > 0 && !isSubmitting
+    val amount = amountText.trim().parseAmountInput()
+    val invalidFee = feeText.isNotBlank() && feeText.parseAmountInput()?.let { it.signum() >= 0 } != true
+    val canSubmit = !invalidFee && selectedAccount != null && amount != null && amount.signum() > 0 && !isSubmitting
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -574,7 +583,7 @@ private fun TransferBottomSheet(
                     otherAccounts.forEach { account ->
                         DropdownMenuItem(
                             text = { Text(account.name) },
-                            onClick = { selectedAccount = account; expanded = false }
+                            onClick = { destinationId = account.id; expanded = false }
                         )
                     }
                 }
@@ -594,6 +603,8 @@ private fun TransferBottomSheet(
 
             OutlinedTextField(
                 value = feeText,
+                isError = invalidFee,
+                supportingText = { if (invalidFee) Text("Укажите комиссию от нуля или оставьте поле пустым") },
                 onValueChange = { feeText = it },
                 label = { Text("Комиссия (необязательно)") },
                 singleLine = true,

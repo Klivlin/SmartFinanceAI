@@ -68,7 +68,10 @@ class ScannerViewModel @Inject constructor(
 
         viewModelScope.launch {
             when (val result = parseReceiptUseCase.fromQrAndOcr(qrRawValue, ocrLines)) {
-                is Resource.Success -> _effect.send(ScannerEffect.NavigateBack)
+                is Resource.Success -> {
+                    _state.update { it.copy(isProcessing = false, statusHint = DEFAULT_STATUS_HINT) }
+                    _effect.send(ScannerEffect.NavigateBack)
+                }
                 is Resource.Error -> {
                     lastFailedQrValue = qrRawValue
                     _state.update {
@@ -86,7 +89,10 @@ class ScannerViewModel @Inject constructor(
         _state.update { it.copy(isProcessing = true, statusHint = "Распознаём позиции чека (Gemini)…") }
         viewModelScope.launch {
             when (val result = parseReceiptUseCase.fromOcrLines(lines)) {
-                is Resource.Success -> _effect.send(ScannerEffect.NavigateBack)
+                is Resource.Success -> {
+                    _state.update { it.copy(isProcessing = false, statusHint = DEFAULT_STATUS_HINT) }
+                    _effect.send(ScannerEffect.NavigateBack)
+                }
                 is Resource.Error -> _state.update {
                     it.copy(isProcessing = false, errorMessage = result.message, statusHint = DEFAULT_STATUS_HINT)
                 }

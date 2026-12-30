@@ -61,7 +61,7 @@ class AccountsViewModelTest {
     }
 
     private fun TestScope.keepStateAlive() {
-        backgroundScope.launch { viewModel.state.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
     }
 
     @Test

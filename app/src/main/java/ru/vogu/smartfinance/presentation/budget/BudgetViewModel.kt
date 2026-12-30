@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.budget
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -107,7 +109,7 @@ class BudgetViewModel @Inject constructor(
 
     private fun saveBudget(amountText: String) {
         val categoryId = uiState.value.editingCategory?.id ?: return
-        val amount = amountText.trim().replace(',', '.').toBigDecimalOrNull()
+        val amount = amountText.trim().parseAmountInput()
         if (amount == null) {
             uiState.update { it.copy(errorMessage = "Введите корректную сумму лимита.") }
             return

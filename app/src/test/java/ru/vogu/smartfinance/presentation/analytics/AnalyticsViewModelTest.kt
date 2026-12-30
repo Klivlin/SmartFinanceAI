@@ -53,11 +53,11 @@ class AnalyticsViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         every { categoryRepository.observeAll() } returns flowOf(emptyList())
         every { accountRepository.observeAll() } returns flowOf(emptyList())
-        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.MONTH) } returns flowOf(summaryFor(AnalyticsPeriod.MONTH))
-        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.WEEK) } returns flowOf(summaryFor(AnalyticsPeriod.WEEK))
-        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.YEAR) } returns flowOf(summaryFor(AnalyticsPeriod.YEAR))
-        coEvery { getSpendingForecastUseCase() } returns emptyList()
-        coEvery { generateFinancialTipsUseCase(baseCurrency = any()) } returns emptyList()
+        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.MONTH, any(), any()) } returns flowOf(summaryFor(AnalyticsPeriod.MONTH))
+        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.WEEK, any(), any()) } returns flowOf(summaryFor(AnalyticsPeriod.WEEK))
+        every { getAnalyticsSummaryUseCase(AnalyticsPeriod.YEAR, any(), any()) } returns flowOf(summaryFor(AnalyticsPeriod.YEAR))
+        coEvery { getSpendingForecastUseCase(3, 3, any(), any()) } returns emptyList()
+        coEvery { generateFinancialTipsUseCase(any(), any(), baseCurrency = any()) } returns emptyList()
 
         viewModel = AnalyticsViewModel(
             getAnalyticsSummaryUseCase = getAnalyticsSummaryUseCase,
@@ -74,7 +74,7 @@ class AnalyticsViewModelTest {
     }
 
     private fun TestScope.keepStateAlive() {
-        backgroundScope.launch { viewModel.state.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
     }
 
     @Test

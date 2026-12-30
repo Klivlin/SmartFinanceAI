@@ -149,7 +149,7 @@ class ChatViewModelTest {
 
     /** Держит upstream-комбинацию `state` живой на время теста (StateFlow с WhileSubscribed). */
     private fun TestScope.keepStateAlive() {
-        backgroundScope.launch { viewModel.state.collect {} }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.state.collect {} }
     }
 
     @Test

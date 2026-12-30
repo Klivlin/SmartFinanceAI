@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.budget
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +62,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import ru.vogu.smartfinance.core.ui.components.PremiumCard
-import ru.vogu.smartfinance.core.ui.components.TitleRule
 import ru.vogu.smartfinance.core.ui.icons.AppIcons
 import ru.vogu.smartfinance.core.common.formatAsCurrency
 import ru.vogu.smartfinance.core.ui.components.CATEGORY_COLOR_CHOICES
@@ -95,6 +96,7 @@ fun BudgetScreen(
 
     state.editingCategory?.let { category ->
         EditBudgetDialog(
+            baseCurrency = state.baseCurrency,
             categoryName = category.name,
             currentBudgetText = category.monthlyBudget?.toPlainString().orEmpty(),
             hasBudget = category.monthlyBudget != null,
@@ -129,7 +131,12 @@ fun BudgetScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("КАТЕГОРИИ", style = MaterialTheme.typography.headlineMedium) },
+                title = { Text("Категории", style = MaterialTheme.typography.headlineMedium) },
+                actions = {
+                    IconButton(onClick = { viewModel.onIntent(BudgetIntent.AddCategoryRequested) }) {
+                        Icon(AppIcons.Plus, contentDescription = "Добавить")
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(AppIcons.Back, contentDescription = "Назад")
@@ -137,19 +144,9 @@ fun BudgetScreen(
                 }
             )
         },
-        floatingActionButton = {
-            androidx.compose.material3.FloatingActionButton(
-                onClick = { viewModel.onIntent(BudgetIntent.AddCategoryRequested) }
-            ) {
-                Icon(AppIcons.Plus, contentDescription = "Добавить категорию")
-            }
-        },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
-        ru.vogu.smartfinance.core.ui.components.AppLogo(
-            modifier = Modifier.align(Alignment.Center)
-        )
         Column(modifier = Modifier.padding(innerPadding)) {
             CategoryTabSelector(
                 selected = state.selectedTab,
@@ -174,7 +171,14 @@ fun BudgetScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item { TitleRule(modifier = Modifier.padding(bottom = 4.dp)) }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if (state.selectedTab == CategoryTab.EXPENSE) "Потрачено за месяц" else "Получено за месяц",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                        Text(state.items.sumOf { it.spentThisMonth }.formatAsCurrency(state.baseCurrency),
+                            style = MaterialTheme.typography.headlineMedium)
+                    }
+                }
                 itemsIndexed(state.items, key = { _, item -> item.category.id }) { index, item ->
                     BudgetCategoryRow(
                         item = item,
@@ -303,33 +307,25 @@ private fun BudgetCategoryRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Column {
-                    IconButton(
-                        onClick = onMoveUp,
-                        enabled = !isFirst,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            AppIcons.ChevronUp,
-                            contentDescription = "Поднять категорию",
-                            tint = if (isFirst) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    IconButton(
-                        onClick = onMoveDown,
-                        enabled = !isLast,
-                        modifier = Modifier.size(28.dp)
-                    ) {
-                        Icon(
-                            AppIcons.ChevronDown,
-                            contentDescription = "Опустить категорию",
-                            tint = if (isLast) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f) else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
                 if (!isIncomeTab) {
                     TextButton(onClick = onClick) {
-                        Text(if (category.monthlyBudget != null) "Изменить" else "Задать лимит")
+                        Text(if (category.monthlyBudget != null) "Изменить" else "Лимит")
+                    }
+                }
+                Box {
+                    var expanded by remember { mutableStateOf(false) }
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(AppIcons.MoreVertical, contentDescription = "Действия с категорией")
+                    }
+                    androidx.compose.material3.DropdownMenu(expanded, { expanded = false }) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Значок и цвет") }, onClick = { expanded = false; onIconClick() })
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Переместить выше") }, enabled = !isFirst,
+                            onClick = { expanded = false; onMoveUp() })
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text("Переместить ниже") }, enabled = !isLast,
+                            onClick = { expanded = false; onMoveDown() })
                     }
                 }
             }
@@ -361,6 +357,7 @@ private fun BudgetCategoryRow(
 
 @Composable
 private fun EditBudgetDialog(
+    baseCurrency: String,
     categoryName: String,
     currentBudgetText: String,
     hasBudget: Boolean,
@@ -370,7 +367,7 @@ private fun EditBudgetDialog(
     onRemove: () -> Unit
 ) {
     var text by remember(categoryName) { mutableStateOf(currentBudgetText) }
-    val amount = text.trim().replace(',', '.').toBigDecimalOrNull()
+    val amount = text.trim().parseAmountInput()
     val canSave = amount != null && amount.signum() > 0 && !isSaving
 
     AlertDialog(
@@ -386,7 +383,7 @@ private fun EditBudgetDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Сумма, ₽") },
+                    label = { Text("Сумма, $baseCurrency") },
                     singleLine = true,
                     isError = amount == null && text.isNotBlank(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

@@ -1,5 +1,7 @@
 package ru.vogu.smartfinance.presentation.accounts
 
+import ru.vogu.smartfinance.core.parseAmountInput
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -59,15 +61,16 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun createAccount(form: NewAccountForm) {
-        val initialBalance = form.initialBalanceText.trim().replace(',', '.').ifBlank { "0" }.toBigDecimalOrNull()
+        if (uiState.value.isSubmitting) return
+        val initialBalance = form.initialBalanceText.trim().ifBlank { "0" }.parseAmountInput()
         if (initialBalance == null) {
             uiState.update { it.copy(errorMessage = "Введите корректный начальный баланс.") }
             return
         }
-        val creditLimit = form.creditLimitText.trim().replace(',', '.').toBigDecimalOrNull()
+        val creditLimit = form.creditLimitText.trim().parseAmountInput()
         val gracePeriodDays = form.gracePeriodDaysText.trim().toIntOrNull()
         val statementDay = form.statementDayText.trim().toIntOrNull()
-        val interestRatePercent = form.interestRatePercentText.trim().replace(',', '.').toBigDecimalOrNull()
+        val interestRatePercent = form.interestRatePercentText.trim().parseAmountInput()
 
         uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
@@ -93,10 +96,11 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun saveEditedAccount(accountId: Long, form: NewAccountForm) {
-        val creditLimit = form.creditLimitText.trim().replace(',', '.').toBigDecimalOrNull()
+        if (uiState.value.isSubmitting) return
+        val creditLimit = form.creditLimitText.trim().parseAmountInput()
         val gracePeriodDays = form.gracePeriodDaysText.trim().toIntOrNull()
         val statementDay = form.statementDayText.trim().toIntOrNull()
-        val interestRatePercent = form.interestRatePercentText.trim().replace(',', '.').toBigDecimalOrNull()
+        val interestRatePercent = form.interestRatePercentText.trim().parseAmountInput()
 
         uiState.update { it.copy(isSubmitting = true) }
         viewModelScope.launch {
@@ -121,14 +125,15 @@ class AccountsViewModel @Inject constructor(
     }
 
     private fun submitTransfer(intent: AccountsIntent.SubmitTransfer) {
+        if (uiState.value.isSubmitting) return
         val fromAccountId = uiState.value.transferFromAccountId ?: return
-        val amount = intent.amountText.trim().replace(',', '.').toBigDecimalOrNull()
-        if (amount == null) {
+        val amount = intent.amountText.trim().parseAmountInput()
+        if (amount == null || amount.signum() <= 0) {
             uiState.update { it.copy(errorMessage = "Введите корректную сумму перевода.") }
             return
         }
-        val fee = intent.feeText.trim().replace(',', '.').takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
-        if (intent.feeText.isNotBlank() && fee == null) {
+        val fee = intent.feeText.trim().takeIf { it.isNotEmpty() }?.parseAmountInput()
+        if (intent.feeText.isNotBlank() && (fee == null || fee.signum() < 0)) {
             uiState.update { it.copy(errorMessage = "Введите корректную сумму комиссии.") }
             return
         }
