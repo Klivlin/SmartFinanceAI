@@ -229,7 +229,7 @@ private fun MainTabsPager(
     ) { page ->
         when (page) {
             0 -> ru.vogu.smartfinance.presentation.chat.Overview(
-                settings = onSettings, history = onNavigateToHistory, enter = onEntry,
+                settings = onSettings, history = onNavigateToHistory, enter = onEntry, openAccount = onOpenAccount,
                 transfer = { id ->
                     wallets.onIntent(ru.vogu.smartfinance.presentation.accounts.AccountsIntent.TransferRequested(id))
                     scope.launch { pagerState.scrollToPage(2) }

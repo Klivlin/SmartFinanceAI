@@ -15,6 +15,7 @@ import java.time.Instant
 sealed interface ChatIntent {
     data class InputTextChanged(val text: String) : ChatIntent
     data object SendMessage : ChatIntent
+    data class RecordAmount(val category: Category, val accountId: Long, val amount: java.math.BigDecimal) : ChatIntent
     data class ConfirmTransaction(val transactionId: Long) : ChatIntent
     data class UndoTransaction(val transactionId: Long) : ChatIntent
 

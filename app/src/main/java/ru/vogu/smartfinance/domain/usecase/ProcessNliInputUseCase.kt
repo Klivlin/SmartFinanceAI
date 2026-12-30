@@ -40,6 +40,26 @@ class ProcessNliInputUseCase @Inject constructor(
         }
     }
 
+    suspend fun recordAmount(
+        category: ru.vogu.smartfinance.domain.model.Category,
+        accountId: Long,
+        amount: java.math.BigDecimal
+    ): Resource<List<Transaction>> {
+        if (amount.signum() <= 0) return Resource.Error("Сумма должна быть больше нуля")
+        return try {
+            val transaction = transactionRepository.createTransaction(
+                accountId = accountId, categoryId = category.id, amount = amount,
+                transactionType = if (category.isIncomeCategory) TransactionType.INCOME else TransactionType.EXPENSE,
+                title = category.name, source = TransactionSource.MANUAL
+            )
+            Resource.Success(listOf(transaction))
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Resource.Error("Не удалось сохранить операцию. Проверьте счёт и категорию.", error)
+        }
+    }
+
     private suspend fun persistAll(parsedExpenses: List<ParsedExpense>): Resource<List<Transaction>> {
         if (parsedExpenses.isEmpty()) {
             return Resource.Error("Не удалось распознать ни одной операции.")

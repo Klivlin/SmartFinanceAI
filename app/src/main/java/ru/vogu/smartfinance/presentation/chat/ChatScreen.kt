@@ -83,7 +83,7 @@ fun ChatScreen(
 ) {
     val state by viewModel.state.collectAsState()
     var writing by androidx.compose.runtime.saveable.rememberSaveable {
-        mutableStateOf(state.inputText.isNotBlank() || state.isSending)
+        mutableStateOf(true)
     }
     val context = LocalContext.current
     val listState = rememberLazyListState()
@@ -262,15 +262,19 @@ fun ChatScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
+        androidx.activity.compose.BackHandler(enabled = !writing) { writing = true }
         if (!writing) {
             Box(Modifier.fillMaxSize().padding(innerPadding)) {
                 QuickEntry(
                     currency = state.primaryAccount?.currency ?: "RUB",
                     account = state.primaryAccount?.name.orEmpty(),
-                    send = {
-                        viewModel.onIntent(ChatIntent.InputTextChanged(it))
-                        writing = true
-                        viewModel.onIntent(ChatIntent.SendMessage)
+                    categories = state.editingCategories,
+                    enabled = state.primaryAccount != null && !state.isSending,
+                    send = { category, amount ->
+                        state.primaryAccount?.let { account ->
+                            viewModel.onIntent(ChatIntent.RecordAmount(category, account.id, amount))
+                            writing = true
+                        }
                     },
                     camera = onNavigateToScanner,
                     voice = { writing = true; viewModel.onIntent(ChatIntent.MicClicked) },

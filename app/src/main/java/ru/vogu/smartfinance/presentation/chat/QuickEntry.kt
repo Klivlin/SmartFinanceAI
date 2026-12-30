@@ -3,6 +3,10 @@ package ru.vogu.smartfinance.presentation.chat
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import ru.vogu.smartfinance.domain.model.Category
+import ru.vogu.smartfinance.core.ui.components.categoryIconFor
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -17,18 +21,51 @@ import ru.vogu.smartfinance.core.ui.icons.AppIcons
 internal fun QuickEntry(
     currency: String,
     account: String,
-    send: (String) -> Unit,
+    categories: List<Category>,
+    enabled: Boolean,
+    send: (Category, java.math.BigDecimal) -> Unit,
     camera: () -> Unit,
     voice: () -> Unit,
     write: () -> Unit
 ) {
     var digits by rememberSaveable { mutableStateOf("") }
-    var name by rememberSaveable { mutableStateOf("Продукты") }
     var income by rememberSaveable { mutableStateOf(false) }
-    val labels = if (income) listOf("Зарплата", "Аванс", "Премия", "Кэшбэк")
-        else listOf("Продукты", "Такси", "Кофе", "Аптека")
-    val valid = digits.parseAmountInput()?.signum() == 1
+    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val options = remember(categories, income) {
+        categories.filter { it.isIncomeCategory == income }.sortedBy { it.sortOrder }
+    }
+    val selected = if (selectedId == null) options.firstOrNull() else options.find { it.id == selectedId }
+    val amount = digits.parseAmountInput()
     val colors = MaterialTheme.colorScheme
+    if (choosing) {
+        var query by rememberSaveable { mutableStateOf("") }
+        val matches = options.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(if (income) "Категории доходов" else "Категории расходов") },
+            text = {
+                Column {
+                    OutlinedTextField(value = query, onValueChange = { query = it },
+                        placeholder = { Text("Поиск категории") }, singleLine = true)
+                    if (matches.isEmpty()) Text("Ничего не найдено", Modifier.padding(vertical = 12.dp))
+                    LazyColumn(Modifier.heightIn(max = 350.dp)) {
+                        items(matches, key = { it.id }) { category ->
+                            Row(Modifier.fillMaxWidth().clickable {
+                                selectedId = category.id
+                                choosing = false
+                            }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(categoryIconFor(category.iconName), null, Modifier.size(22.dp))
+                                Text(category.name, Modifier.weight(1f).padding(horizontal = 12.dp))
+                                if (category.id == selected?.id) Icon(AppIcons.Check, "Выбрано", tint = colors.primary)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text("Закрыть") } }
+        )
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -42,7 +79,7 @@ internal fun QuickEntry(
         }
         ru.vogu.smartfinance.core.ui.components.LedgerTabs(listOf("Расход", "Доход"), if (income) 1 else 0) {
             income = it == 1
-            name = if (income) "Зарплата" else "Продукты"
+            selectedId = null
         }
         Spacer(Modifier.height(14.dp))
         Text(account, color = colors.onSurfaceVariant)
@@ -50,17 +87,13 @@ internal fun QuickEntry(
             fontSize = if (digits.length > 8) 32.sp else 48.sp,
             fontWeight = FontWeight.Medium, lineHeight = 62.sp, letterSpacing = (-1).sp)
         Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            labels.forEach { label ->
-                val selected = name == label
-                Column(Modifier.clickable { name = label }) {
-                    Text(label, color = if (selected) colors.primary else colors.onSurfaceVariant,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        modifier = Modifier.padding(vertical = 12.dp))
-                    if (selected) Box(Modifier.width(26.dp).height(3.dp).background(colors.primary))
-                }
-            }
+        Row(Modifier.fillMaxWidth().clickable(enabled = options.isNotEmpty()) { choosing = true }
+            .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            selected?.let { Icon(categoryIconFor(it.iconName), null, tint = colors.primary) }
+            Text(selected?.name ?: if (options.isEmpty()) "Нет категорий" else "Выберите категорию",
+                Modifier.weight(1f).padding(horizontal = 10.dp), fontWeight = FontWeight.Bold)
+            Text("Все · ${options.size}", color = colors.primary)
+            Icon(AppIcons.ChevronDown, "Выбрать категорию", tint = colors.primary)
         }
         Spacer(Modifier.height(12.dp))
         listOf("123","456","789",",0⌫").forEach { line ->
@@ -85,9 +118,10 @@ internal fun QuickEntry(
             }
         }
         Spacer(Modifier.height(14.dp))
-        Button(onClick = { send("$name $digits") }, enabled = valid,
+        Button(onClick = { if (selected != null && amount != null) send(selected, amount) },
+            enabled = enabled && selected != null && amount?.signum() == 1,
             modifier = Modifier.fillMaxWidth().height(54.dp), shape = MaterialTheme.shapes.small) {
-            Text("Записать · $name", fontSize = 16.sp)
+            Text(if (income) "Записать доход" else "Записать расход", fontSize = 16.sp)
         }
         Spacer(Modifier.height(16.dp))
     }

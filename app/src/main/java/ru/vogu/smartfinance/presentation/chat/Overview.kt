@@ -31,7 +31,7 @@ import java.util.Locale
 @Composable
 fun Overview(
     settings: () -> Unit, history: () -> Unit, enter: () -> Unit,
-    accounts: () -> Unit, transfer: (Long) -> Unit, chat: ChatViewModel = hiltViewModel(),
+    openAccount: (Long) -> Unit, accounts: () -> Unit, transfer: (Long) -> Unit, chat: ChatViewModel = hiltViewModel(),
     ledger: HistoryViewModel = hiltViewModel()
 ) {
     val state by chat.state.collectAsState()
@@ -78,15 +78,31 @@ fun Overview(
                 letterSpacing = (-.6).sp, modifier = Modifier.weight(1f))
             IconButton(onClick = settings) { Icon(AppIcons.Settings, "Настройки") }
         }
-        Column(Modifier.fillMaxWidth().clickable(onClick = accounts).padding(vertical = 14.dp),
+        Column(Modifier.fillMaxWidth().clickable(onClickLabel = if (state.isHeaderExpanded) "Свернуть счета" else "Показать все счета") {
+            chat.onIntent(ChatIntent.HeaderExpandToggled)
+        }.padding(vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (account?.name == "Основной") "Основной счёт" else account?.name ?: "Счета",
                     color = colors.onBackground.copy(alpha = .8f), fontSize = 14.sp)
-                Icon(AppIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(18.dp))
+                Icon(if (state.isHeaderExpanded) AppIcons.ChevronUp else AppIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(18.dp))
             }
             Text(amount, fontSize = when { amount.length > 15 -> 26.sp; amount.length > 11 -> 35.sp; else -> 45.sp },
                 lineHeight = 62.sp, letterSpacing = (-1.8).sp, fontWeight = FontWeight.SemiBold)
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = state.isHeaderExpanded) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                state.editingAccounts.filterNot { it.isArchived }.sortedBy { it.sortOrder }.forEach { item ->
+                    Row(Modifier.fillMaxWidth().clickable { openAccount(item.id) }.padding(vertical = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(AppIcons.Wallet, null, Modifier.size(19.dp))
+                        Text(item.name, Modifier.weight(1f).padding(horizontal = 10.dp))
+                        Text(item.balance.formatAsCurrency(item.currency), fontWeight = FontWeight.Bold)
+                        Icon(AppIcons.Forward, null, Modifier.size(17.dp))
+                    }
+                }
+                TextButton(onClick = accounts) { Text("Управление счетами") }
+            }
         }
         Row(Modifier.fillMaxWidth().padding(bottom = 21.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(onClick = enter, modifier = Modifier.weight(1f).height(48.dp),

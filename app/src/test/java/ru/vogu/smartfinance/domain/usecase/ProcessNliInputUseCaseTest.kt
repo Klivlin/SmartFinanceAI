@@ -151,6 +151,35 @@ class ProcessNliInputUseCaseTest {
         assertEquals("Нет сети", (result as Resource.Error).message)
     }
 
+    @Test
+    fun `keypad stores exact custom category and type without parsing its name`() = runTest {
+        val category = ru.vogu.smartfinance.domain.model.Category(
+            id = 912L, name = "Мой проект", iconName = "other", colorHex = "#123456",
+            monthlyBudget = null, isIncomeCategory = false, isSystem = false, sortOrder = 20
+        )
+        for (type in listOf(TransactionType.EXPENSE, TransactionType.INCOME)) {
+            coEvery {
+                transactionRepository.createTransaction(
+                    accountId = 22L, categoryId = 912L, amount = BigDecimal("125.50"),
+                    transactionType = type, title = "Мой проект", timestamp = any(),
+                    source = TransactionSource.MANUAL
+                )
+            } returns fakeTransaction(BigDecimal("125.50"), category.id, type)
+            val result = useCase.recordAmount(
+                category.copy(isIncomeCategory = type == TransactionType.INCOME), 22L, BigDecimal("125.50")
+            )
+            assertTrue(result is Resource.Success)
+            assertEquals(type, (result as Resource.Success).data.single().transactionType)
+        }
+    }
+
+    @Test
+    fun `keypad rejects nonpositive amounts`() = runTest {
+        val category = mockk<ru.vogu.smartfinance.domain.model.Category>()
+        assertTrue(useCase.recordAmount(category, 1L, BigDecimal.ZERO) is Resource.Error)
+        assertTrue(useCase.recordAmount(category, 1L, BigDecimal("-1")) is Resource.Error)
+    }
+
     private fun fakeTransaction(
         amount: BigDecimal,
         categoryId: Long?,

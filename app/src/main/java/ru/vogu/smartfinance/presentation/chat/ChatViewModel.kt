@@ -143,6 +143,7 @@ class ChatViewModel @Inject constructor(
         when (intent) {
             is ChatIntent.InputTextChanged -> uiState.update { it.copy(inputText = intent.text) }
             ChatIntent.SendMessage -> sendMessage()
+            is ChatIntent.RecordAmount -> sendMessage(intent)
             is ChatIntent.ConfirmTransaction -> confirmTransaction(intent.transactionId)
             is ChatIntent.UndoTransaction -> undoTransaction(intent.transactionId)
             is ChatIntent.RestoreTransaction -> restoreTransaction(intent.transaction)
@@ -197,8 +198,8 @@ class ChatViewModel @Inject constructor(
         sendMessage()
     }
 
-    private fun sendMessage() {
-        val text = uiState.value.inputText.trim()
+    private fun sendMessage(entry: ChatIntent.RecordAmount? = null) {
+        val text = entry?.let { "${it.category.name} ${it.amount.toPlainString()}" } ?: uiState.value.inputText.trim()
         if (text.isEmpty() || uiState.value.isSending) return
 
         localOverlay.update {
@@ -211,10 +212,12 @@ class ChatViewModel @Inject constructor(
                 )
             )
         }
-        uiState.update { it.copy(inputText = "", isSending = true) }
+        uiState.update { it.copy(inputText = if (entry == null) "" else it.inputText, isSending = true) }
 
         viewModelScope.launch {
-            when (val result = processNliInputUseCase(text)) {
+            val result = if (entry == null) processNliInputUseCase(text)
+                else processNliInputUseCase.recordAmount(entry.category, entry.accountId, entry.amount)
+            when (result) {
                 is Resource.Success -> {
                     // Настоящие Action Card-ы придут из observeRecent() — Room остаётся
                     // единственным источником правды, локальное эхо больше не нужно. Новые
